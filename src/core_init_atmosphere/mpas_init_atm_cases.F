@@ -1498,7 +1498,7 @@ module init_atm_cases
 
       integer :: iCell, iCell1, iCell2 , iEdge, ivtx, i, k, nz, nz1, itr, cell1, cell2
       integer, pointer :: nEdges, nVertices, maxEdges, nCellsSolve
-      integer, pointer :: index_qv
+      integer, pointer :: index_qv, index_qr, index_qg, index_qh, index_nr, index_ng, index_nh
       integer, pointer :: index_nwfa, index_nifa
       integer, pointer :: index_smoke_fine => null(), index_dust_fine => null(), index_dust_coarse => null()
       character (len=StrKIND), pointer :: config_smoke_scheme, config_dust_scheme
@@ -1535,7 +1535,8 @@ module init_atm_cases
       real (kind=RKIND), dimension(:,:), pointer :: t_init, w, rw, v, rho, theta
       real (kind=RKIND), dimension(:), pointer :: u_init, v_init, qv_init, angleEdge, fEdge, fVertex
 
-      character (len=StrKIND), pointer :: config_interface_projection, config_input_sounding_name
+      character (len=StrKIND), pointer :: config_interface_projection, config_input_sounding_name, &
+                                          config_input_zgrid_name
       integer, pointer :: config_multi_pert, config_sounding_type, config_read_z_grid, config_stretch_z, &
                           nbndlyr
       logical, pointer :: config_use_sounding_z_levels
@@ -1619,6 +1620,7 @@ module init_atm_cases
       call mpas_pool_get_config(configs, 'config_interface_projection', config_interface_projection)
       call mpas_pool_get_config(configs, 'config_multi_pert', config_multi_pert)
       call mpas_pool_get_config(configs, 'config_input_sounding_name', config_input_sounding_name)
+      call mpas_pool_get_config(configs, 'config_input_zgrid_name', config_input_zgrid_name)
       call mpas_pool_get_config(configs, 'config_sounding_type', config_sounding_type)
       call mpas_pool_get_config(configs, 'config_read_z_grid', config_read_z_grid)
       call mpas_pool_get_config(configs, 'config_use_sounding_z_levels',config_use_sounding_z_levels)
@@ -1653,12 +1655,12 @@ module init_atm_cases
 
       a_scale = 1.0
 
-      latCell(:) = pii/180.*config_centlat
-      lonCell(:) = pii/180.*config_centlon
-      latEdge(:) = pii/180.*config_centlat
-      lonEdge(:) = pii/180.*config_centlon
-      lonVertex(:) = pii/180.*config_centlon
-      latVertex(:) = pii/180.*config_centlat
+      latCell(:) = pii/180.*(config_centlat + 1.e-7*ycell(:))
+      lonCell(:) = pii/180.*(config_centlon + 1.e-7*xcell(:))
+      latEdge(:) = pii/180.*(config_centlat + 1.e-7*yedge(:))
+      lonEdge(:) = pii/180.*(config_centlon + 1.e-7*xedge(:))
+      lonVertex(:) = pii/180.*(config_centlon + 1.e-7*yVertex(:))
+      latVertex(:) = pii/180.*(config_centlat + 1.e-7*xVertex(:))
       xCell(:) = xCell(:) * a_scale
       yCell(:) = yCell(:) * a_scale
       zCell(:) = zCell(:) * a_scale
@@ -1735,6 +1737,12 @@ module init_atm_cases
       call mpas_pool_get_array(state, 'scalars', scalars)
 
       call mpas_pool_get_dimension(state, 'index_qv', index_qv)
+      call mpas_pool_get_dimension(state, 'index_qr', index_qr)
+      call mpas_pool_get_dimension(state, 'index_qg', index_qg)
+      call mpas_pool_get_dimension(state, 'index_qh', index_qh)
+      call mpas_pool_get_dimension(state, 'index_nr', index_nr)
+      call mpas_pool_get_dimension(state, 'index_ng', index_ng)
+      call mpas_pool_get_dimension(state, 'index_nh', index_nh)
       call mpas_pool_get_dimension(state, 'index_nwfa', index_nwfa)
       call mpas_pool_get_dimension(state, 'index_nifa', index_nifa)
 
@@ -1831,7 +1839,7 @@ module init_atm_cases
 
           call mpas_new_unit(iunit)
           IF ( .not. config_use_sounding_z_levels ) THEN
-            open(unit=iunit, file='input_grid_z', form='formatted', status='old', iostat=ierr)
+            open(unit=iunit, file=config_input_zgrid_name, form='formatted', status='old', iostat=ierr)
             do k=1,nz
               read(unit=iunit, fmt=*, iostat=ierr) zw(k)
               ah(k) = 1.
@@ -2009,9 +2017,11 @@ module init_atm_cases
             end do
          end do
 
+            call mpas_log_write(' umv, vmv = $r $r ', realArgs=(/umv,vmv/))
          do k=1,nz1
             usnd(k) = usnd(k) - umv
             vsnd(k) = vsnd(k) - vmv
+            call mpas_log_write(' k, u, v = $i $r $r ', intArgs=(/k/), realArgs=(/usnd(k),vsnd(k)/))
          end do
 
          do i=1, nEdges
@@ -2079,7 +2089,7 @@ module init_atm_cases
       call mpas_dmpar_bcast_real(dminfo, pibtop)
 
       ptopb = p0*pibtop**(1./rcp)
-      call mpas_log_write('ptopb = $r', realArgs=(/0.01_RKIND*ptopb/))
+      call mpas_log_write('ptopb,pibtop,p0 = $r $r $r', realArgs=(/0.01_RKIND*ptopb,pibtop,p0/))
 
       do i=1, nCells
          pb(nz1,i) = pibtop+.5*dzw(nz1)*gravity*(1.+qvb(nz1))/(cp*tb(nz1,i)*zz(nz1,i))
@@ -2145,6 +2155,23 @@ module init_atm_cases
                             realArgs=(/pb(k,1),rb(k,1),tb(k,1),rtb(k,1),t(k,1),rr(k,1),p(k,1),qvb(k)/))
     end do
 
+    call mpas_log_write(' base state sounding 2 ')
+    call mpas_log_write(' z,     t,   qv, u, v,     p')
+            pres     = p0*p(1,1)**(1./rcp)
+
+     call mpas_log_write('$r $r $r ',  &
+                            realArgs=(/p0,tb(1,1),1000.*scalars(index_qv,1,1)/) )
+   call mpas_log_write('$r $r $r $r $r $r',  &
+                            realArgs=(/0.0,tb(1,1),1000.*scalars(index_qv,1,1),usnd(1)+umv,vsnd(1)+vmv,p0/))
+
+    do k=1,nVertLevels
+            temp     = p(k,1)*thi(k,1)
+            pres     = p0*p(k,1)**(1./rcp)
+
+        call mpas_log_write('$r $r $r $r $r $r',  &
+                            realArgs=(/0.5*(zw(k)+zw(k+1)),tb(k,1),1000.*scalars(index_qv,k,1),usnd(k)+umv,vsnd(k)+vmv,pres/))
+    end do
+
 
 ! Generalize the squall line test for both 2D (XZ) and 3D runs
 ! Parameters for bubbles are set at top of subroutine
@@ -2198,6 +2225,7 @@ module init_atm_cases
               t (k,i) = thi(k,i)*(1.+1.61*scalars(index_qv,k,i))
             end do
 
+
           end do
 
         end do ! multi bubble initialization
@@ -2222,6 +2250,30 @@ module init_atm_cases
             end if
             t (k,i) = thi(k,i)*(1.+1.61*scalars(index_qv,k,i))
           end do
+
+            IF ( .false. ) THEN ! test init hydrometeors to check initial reflectivity calc
+            do k = 1,nz1
+              ztemp = .5*(zgrid(k+1,i)+zgrid(k,i))
+              rad   = sqrt((xloc/10000.)**2+(yloc/10000.)**2)
+              if ( rad .lt. 1.0)  then
+       !        thi(k,i) = thi(k,i) + max(bptpert*cos(.5*pii*rad)**2 + rand_amp*(2.0*rand-1.0), 0.0)
+                IF ( ztemp < 5000. ) THEN
+                scalars(index_qr,k,i) = 0.003*cos(.5*pii*rad)**2  ! + rand_amp*2.0*(rand-0.5)
+                ELSEIF ( ztemp < 9000. ) THEN
+                scalars(index_qg,k,i) = 0.003*cos(.5*pii*rad)**2  !+ rand_amp*2.0*(rand-0.5)
+                ENDIF
+              elseif ( rad .lt. 1.5)  then
+                IF ( 1. < ztemp .and. ztemp < 3000. ) THEN
+                 scalars(index_qr,k,i) = 0.0036
+                 scalars(index_nr,k,i) = 1.0
+                ELSEIF ( 6000. < ztemp .and. ztemp < 8000. ) THEN
+                 scalars(index_qg,k,i) = 0.0036
+                 scalars(index_ng,k,i) = 1.0
+                ENDIF
+              end if
+            end do
+            ENDIF
+
         end do
 
       end if  ! bubble init 
@@ -10175,17 +10227,18 @@ call mpas_log_write('Done with soil consistency check')
       real (kind=RKIND), dimension(:), pointer :: ter, xice, shdmin, shdmax, vegfra, sfc_albbck, xland, seaice
       real (kind=RKIND), dimension(:), pointer :: snow, snowc, snoalb, snowh, skintemp, sst, tmn
       integer, dimension(:), pointer :: isltyp
-      real (kind=RKIND), dimension(:,:), pointer :: tslb, smcrel, sh2o, smois, dzs, albedo12m, greenfrac
+      real (kind=RKIND), dimension(:,:), pointer :: tslb, smcrel, sh2o, smois, zs, dzs, albedo12m, greenfrac
       real(kind=RKIND), dimension(:,:), pointer :: landusef, soilf
 
 ! soil input
       INTEGER :: ns_input = 4
       REAL    :: tmn_input = 288.0, tsk_input = 288.0
-      REAL    :: zs_input(100),tslb_input(100)=288.0000000,smois_input(100)=0.25
+      REAL    :: zs_input(100),dzs_input(100),zs2(100)
+      REAL    :: tslb_input(100)=288.0000000,smois_input(100)=0.25
       
 
       integer, pointer :: lu_input,config_isltyp
-      real, pointer :: config_vegfra
+      real, pointer :: config_vegfra,config_tsk_ideal,config_sst_ideal,config_tmn_ideal
      ! real :: vegfra = 0.5, canwat = 0.0
      ! integer :: isltyp = 4
 ! default land use is MODIFIED_IGBP_MODIS_NOAH: 17=water; 10 = grassland; 12 = cropland
@@ -10195,6 +10248,8 @@ call mpas_log_write('Done with soil consistency check')
       zs_input(2) =  0.25
       zs_input(3) =  0.70
       zs_input(4) =  1.50
+
+
       call mpas_pool_get_dimension(mesh, 'nCells', nCells)
       call mpas_pool_get_dimension(mesh, 'nSoilLevels', nSoilLevels)
       call mpas_pool_get_dimension(mesh, 'nMonths', nMonths)
@@ -10232,10 +10287,14 @@ call mpas_log_write('Done with soil consistency check')
       call mpas_pool_get_array(fg, 'sh2o', sh2o)
       call mpas_pool_get_array(fg, 'smois', smois)
       call mpas_pool_get_array(fg, 'dzs', dzs)
+      call mpas_pool_get_array(fg, 'zs', zs)
 
       call mpas_pool_get_config(configs, 'config_lu_input',lu_input)
       call mpas_pool_get_config(configs, 'config_vegfra',config_vegfra)
       call mpas_pool_get_config(configs, 'config_isltyp',config_isltyp)
+      call mpas_pool_get_config(configs, 'config_tsk_ideal',config_tsk_ideal)
+      call mpas_pool_get_config(configs, 'config_tmn_ideal',config_tmn_ideal)
+      call mpas_pool_get_config(configs, 'config_sst_ideal',config_sst_ideal)
       
 !      call mpas_log_write(' lu_input = $i $r $r ', intArgs=(/k/), realArgs=(/tmp1,tmp2/))
       call mpas_log_write(' lu_input = $i', intArgs=(/lu_input/) )
@@ -10248,6 +10307,30 @@ call mpas_log_write('Done with soil consistency check')
 
      ! IF ( lu_input == 0 ) lu_input = 10
 
+     IF ( nSoilLevels .EQ. 4) THEN
+      dzs_input(1:4) = (/ 0.05, 0.25, 0.70, 1.50 /)
+      zs_input(1) = 0.0
+      DO iSoil = 1,nSoilLevels
+        zs_input(iSoil+1) = zs_input(iSoil) + dzs_input(iSoil)
+      ENDDO
+     ELSEIF ( nSoilLevels .EQ. 6) THEN
+      zs_input(1:6)  = (/ 0.00 , 0.05 , 0.20 , 0.40 , 1.60 , 3.00 /)
+     ELSEIF ( nSoilLevels .EQ. 9) THEN
+      zs_input(1:9)  = (/ 0.00 , 0.01 , 0.04 , 0.10 , 0.30, 0.60, 1.00 , 1.60, 3.00 /)
+     ENDIF
+     
+     IF ( nSoilLevels .EQ. 6 .or. nSoilLevels .EQ. 9 ) THEN
+       zs2(1) = 0.
+       zs2(2) = (zs_input(2) + zs_input(1))*0.5
+       dzs_input(1) = zs2(2) - zs2(1)
+       do iSoil = 2, nSoilLevels - 1
+         zs2(iSoil) = (zs_input(iSoil+1) + zs_input(iSoil)) * 0.5
+         dzs_input(iSoil) = zs2(iSoil) - zs2(iSoil-1)
+       enddo
+       zs2(nSoilLevels) = zs_input(nSoilLevels)
+       dzs_input(nSoilLevels) = zs2(nSoilLevels) - zs2(nSoilLevels-1)
+     ENDIF
+
       do iCell = 1, nCells
 
          !terrain,soil type, and vegetation:
@@ -10259,12 +10342,19 @@ call mpas_log_write('Done with soil consistency check')
          shdmin(iCell) = 0.0
          shdmax(iCell) = 0.0
          vegfra(iCell) = config_vegfra
-         sfc_albbck(iCell) = 0.0
+         sfc_albbck(iCell) = 0.2
          xland(iCell) = 1.0
          isltyp(iCell) = config_isltyp
          seaice(iCell) = 0.0
          do iCat = 1, nLandCat
-             landusef(iCat,iCell) = 0.0
+             if ( iCat == lu_input ) then
+               landusef(iCat,iCell) = 1.0
+             else
+               landusef(iCat,iCell) = 0.0
+             endif
+!              if ( icell == 1 ) then
+!                write(0,*) 'icat,lu_input,landusef = ',icat,lu_input,landusef(icat,icell)
+!              endif
          enddo
 
          do iCat = 1,nSoilCat
@@ -10278,17 +10368,29 @@ call mpas_log_write('Done with soil consistency check')
          snowh(iCell) = 0.0
 
          !surface and sea-surface temperatures:
-         skintemp(iCell) = 288.0
-         sst(iCell) = 288.0
+         skintemp(iCell) = config_tsk_ideal
+         sst(iCell) = config_sst_ideal
 
          !soil layers:
-         tmn(iCell) = 288.0
+         tmn(iCell) = config_tmn_ideal ! 288.0
+         
          do iSoil = 1, nSoilLevels
-            tslb(iSoil,iCell)   = 288.0 ! tslb_input(iSoil)
+            ! hack for temperature gradient -- not linear
+            if ( .not. ( nSoilLevels == 6 .or. nSoilLevels == 9 ) ) then
+              tslb(iSoil,iCell)   = config_tsk_ideal - 1. ! - float(iSoil-1)/nSoilLevels*(config_tsk_ideal - 288.0) ! tslb_input(iSoil)
+            else
+              tslb(iSoil,iCell)=( config_tsk_ideal*(zs_input(nSoilLevels)-zs_input(iSoil)) +  &
+                                 tmn(iCell)*(zs_input(iSoil)-zs_input(1)) ) / &
+                                  ( zs_input(nSoilLevels)-zs_input(1) )
+            endif
+!             if ( icell == 1 ) then
+!               write(0,*) 'i,tslb = ',isoil,tslb(iSoil,iCell),config_tsk_ideal,zs_input(nSoilLevels),zs_input(iSoil)
+!             endif
             smcrel(iSoil,iCell) =   0.0
             sh2o(iSoil,iCell) =   0.0
             smois(iSoil,iCell) =  0.25 ! smois_input(iSoil)
-            dzs(iSoil,iCell) =  zs_input(iSoil)
+            dzs(iSoil,iCell) =  dzs_input(iSoil)
+            zs(iSoil,iCell) =  zs_input(iSoil)
          end do
       
          !monthly climatological surface albedo and greenness fraction:
@@ -10912,12 +11014,15 @@ call mpas_log_write('Done with soil consistency check')
 
       do k=1,nz-1
         zc(k) = 0.5*(ze(k)+ze(k+1))
+       call mpas_log_write('k,zc,ze,zekp1 = $i $r $r $r', intArgs=(/k/), realArgs=(/zc(k), ze(k),ze(k+1)/))
       enddo
 
 !  convert sounding qv(g/kg) to qv(g/g)
 
       qvsfc = 0.001*qvsfc
-      psfc  = 100. * psfc
+      IF ( psfc < 10000. ) THEN ! convert sfc. pressure from mb to Pa
+        psfc  = 100. * psfc
+      ENDIF
 
       do k=1,nl
         qvsnd(k) = 0.001*qvsnd(k)
@@ -10996,6 +11101,12 @@ call mpas_log_write('Done with soil consistency check')
       rewind(iunit)
 
       read(iunit,*) ps, ts, qvs
+      
+      IF ( ps > 10000. ) THEN
+       ! convert Pa to mb
+        ps = ps/100
+      ENDIF
+      
 
       if(debug) then
         call mpas_log_write('Input sounding surface parameters ')

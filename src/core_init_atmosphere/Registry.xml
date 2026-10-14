@@ -135,6 +135,11 @@
                      description="0 for internal z levels, 1 to read in input_grid_z (for cases 4 and 5 only)"
                      possible_values="Integer value of 0 or 1"/>
 
+                <nml_option name="config_input_zgrid_name"  type="character"     default_value="input_grid_z"
+                     units="-"
+                     description="filename for z-grid levels (cases 4 and 5 only when config_read_z_grid=1)"
+                     possible_values="string"/>
+
                 <nml_option name="config_stretch_z" type="integer" default_value="0" in_defaults="false"
                      units="-"
                      description="1 for stretched z levels (for cases 4 and 5 only)"
@@ -270,6 +275,20 @@
                      description="Sea-level IN concentration"
                      possible_values="real number"/>
 
+                <nml_option name="config_tsk_ideal" type="real" default_value="300"
+                     units="K"
+                     description="ideal soil skin temperature"
+                     possible_values="real number"/>
+
+                <nml_option name="config_tmn_ideal" type="real" default_value="288"
+                     units="K"
+                     description="ideal minimum soil temperature (at max depth)"
+                     possible_values="real number"/>
+
+                <nml_option name="config_sst_ideal" type="real" default_value="288"
+                     units="K"
+                     description="ideal sea surface temperature"
+                     possible_values="real number"/>
 
         </nml_record>
 
@@ -282,7 +301,7 @@
 
                 <nml_option name="config_nsoillevels"           type="integer"       default_value="4"
                      units="-"
-                     description="The number of vertical soil levels needed by LSM in the model (case 7 only)"
+                     description="The number of vertical soil levels needed by LSM in the model (9 for RUC; 4 for others)"
                      possible_values="Positive integer values"/>
 
                 <nml_option name="config_nfglevels"             type="integer"       default_value="38"

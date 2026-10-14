@@ -287,9 +287,9 @@
     config_radt_cld_scheme = "cld_incidence"
 
  endif
- if(.not. (config_pbl_scheme .eq. 'bl_mynn'     .or.   &
-           config_pbl_scheme .eq. 'bl_mynnedmf') .and. &
-           (config_radt_cld_scheme .eq. 'cld_fraction_mynn')) then
+ if (  (config_pbl_scheme .eq. 'bl_mynn'     .or.   &
+        config_pbl_scheme .eq. 'bl_mynnedmf') .and. &
+         .not. (config_radt_cld_scheme .eq. 'cld_fraction_mynn') ) then
 
           write(mpas_err_message,'(A,A20)') 'illegal cloud fraction option for pbl_scheme: ', &
                 trim(config_pbl_scheme)
@@ -395,7 +395,7 @@
 !local pointers:
  logical,pointer:: config_do_restart
  character(len=StrKIND),pointer:: config_lsm_scheme
- integer,pointer:: nCells
+ integer,pointer:: nCells,nSoilLevels
  integer,dimension(:),pointer:: landmask
 
  real(kind=RKIND),dimension(:,:),pointer:: dzs
@@ -409,6 +409,7 @@
  call mpas_pool_get_config(configs,'config_lsm_scheme',config_lsm_scheme)
 
  call mpas_pool_get_dimension(mesh,'nCells',nCells)
+ call mpas_pool_get_dimension(mesh,'nSoilLevels',nSoilLevels)
 
  call mpas_pool_get_array(sfc_input,'landmask',landmask)
  call mpas_pool_get_array(sfc_input,'dzs'     , dzs    )
@@ -429,6 +430,7 @@
           enddo
 
        case("sf_ruc")
+         if ( nSoilLevels == 9 ) then
          do iCell = 1,nCells
              dzs(1,iCell) = 0.005_RKIND
              dzs(2,iCell) = 0.025_RKIND
@@ -440,6 +442,7 @@
              dzs(8,iCell) = 1.00_RKIND
              dzs(9,iCell) = 0.70_RKIND
         enddo
+        endif
 
        case default
     

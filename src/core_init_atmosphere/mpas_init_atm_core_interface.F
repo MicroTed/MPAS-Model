@@ -225,6 +225,7 @@ module init_atm_core_interface
          if(lexist) mp_thompson_aers_in = .true.
       else
          IF ( config_init_case == 4 .or. config_init_case == 5 ) THEN
+         ! set to true so that ideal case can initialize profiles of nwfa/nifa
          tempo_aerosolaware_in = .true.
          ELSE
          tempo_aerosolaware_in = .false.

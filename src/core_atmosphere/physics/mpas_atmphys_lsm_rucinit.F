@@ -148,9 +148,10 @@
  allocate(soiliqw(nSoilLevels))
 
 !hardcode these flags for now
- spp_lsm_loc = 0
- mosaic_lu = 1
- mosaic_soil = 1
+! instead now set default values in registry
+! spp_lsm_loc = 0
+! mosaic_lu = 1  
+! mosaic_soil = 1
 
 !reads the RUC LSM tables:
  call mpas_log_write('')
