@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<registry model="mpas" core="atmosphere" core_abbrev="atm" version="8.4.1">
+<registry model="mpas" core="atmosphere" core_abbrev="atm" version="8.4.2">
 
 <!-- **************************************************************************************** -->
 <!-- ************************************** Dimensions ************************************** -->
@@ -101,10 +101,10 @@
                      description="Whether to super-cycle scalar transport"
                      possible_values="Logical values"/>
 
-                <nml_option name="config_number_of_sub_steps" type="integer" default_value="2"
+                <nml_option name="config_number_of_sub_steps" type="integer" default_value="4"
                      units="-"
                      description="Number of acoustic steps per full RK step"
-                     possible_values="Positive, even integer values, typically 2 or 6 depending on transport splitting"/>
+                     possible_values="Positive, even integer values, typically 2, 4, or 6 depending on transport splitting"/>
 
                 <nml_option name="config_dynamics_split_steps" type="integer" default_value="3"
                      units="-"
@@ -1722,7 +1722,7 @@
 
                         <var name="qs" array_group="moist" units="kg kg^{-1}"
                              description="Snow mixing ratio"
-                             packages="mp_thompson_in;mp_thompson_aers_in;mp_wsm6_in;mp_nssl_in"/>
+                             packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_wsm6_in;mp_nssl_in"/>
 
                         <var name="qg" array_group="moist" units="kg kg^{-1}"
                              description="Graupel mixing ratio"
@@ -1732,17 +1732,17 @@
                              description="Hail mixing ratio"
                              packages="nssl_hail_in"/>
 
-                        <var name="nc" array_group="number" units="nb kg^{-1}"
-                             description="Cloud droplet number concentration"
-                             packages="mp_thompson_aers_in;mp_nssl_in"/>
+                        <var name="ni" array_group="number" units="nb kg^{-1}"
+                             description="Cloud ice number concentration"
+                             packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_nssl_in"/>
 
                         <var name="nr" array_group="number" units="nb kg^{-1}"
                              description="Rain number concentration"
                              packages="mp_thompson_in;mp_thompson_aers_in;mp_nssl_in"/>
 
-                        <var name="ni" array_group="number" units="nb kg^{-1}"
-                             description="Cloud ice number concentration"
-                             packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_nssl_in"/>
+                        <var name="nc" array_group="number" units="nb kg^{-1}"
+                             description="Cloud droplet number concentration"
+                             packages="mp_thompson_aers_in;mp_nssl_in"/>
 
                         <var name="ns" array_group="number" units="nb kg^{-1}"
                              description="Snow number concentration"
@@ -1759,6 +1759,14 @@
                         <var name="nccn" array_group="number" units="nb kg^{-1}"
                              description="Cloud condensation nuclei concentration"
                              packages="nssl_ccn_in"/>
+
+                        <var name="nifa" array_group="number" units="nb kg^{-1}"
+                             description="Ice-friendly aerosol number concentration"
+                             packages="mp_thompson_aers_in"/>
+
+                        <var name="nwfa" array_group="number" units="nb kg^{-1}"
+                             description="Water-friendly aerosol number concentration"
+                             packages="mp_thompson_aers_in"/>
 
                         <var name="volg" array_group="volume" units="m^{3} kg^{-1}"
                              description="Graupel particle volume"
@@ -1779,14 +1787,6 @@
                         <var name="zhw" array_group="reflectivity" units="nb kg^{-1}"
                              description="Hail reflectivity moment"
                              packages="nssl3m_hail_in"/>
-
-                        <var name="nifa" array_group="number" units="nb kg^{-1}"
-                             description="Ice-friendly aerosol number concentration"
-                             packages="mp_thompson_aers_in"/>
-
-                        <var name="nwfa" array_group="number" units="nb kg^{-1}"
-                             description="Water-friendly aerosol number concentration"
-                             packages="mp_thompson_aers_in"/>
 
                         <var name="tke" array_group="turbulence" units="m^2 s^{-2}"
                              description="Turbulent kinetic energy for the prognostic tke LES scheme"
@@ -2129,7 +2129,7 @@
 
                         <var name="tend_qs" name_in_code="qs" array_group="moist" units="kg m^{-3} s^{-1}"
                              description="Tendency of snow mass per unit volume divided by d(zeta)/dz"
-                             packages="mp_thompson_in;mp_thompson_aers_in;mp_wsm6_in;mp_nssl_in"/>
+                             packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_wsm6_in;mp_nssl_in"/>
 
                         <var name="tend_qg" name_in_code="qg" array_group="moist" units="kg m^{-3} s^{-1}"
                              description="Tendency of graupel mass per unit volume divided by d(zeta)/dz"
@@ -2167,6 +2167,14 @@
                              description="Tendency of CCN number concentration multiplied by dry air density divided by d(zeta)/dz"
                              packages="nssl_ccn_in"/>
 
+                        <var name="tend_nifa" name_in_code="nifa" array_group="number" units="nb m^{-3} s^{-1}"
+                             description="Tendency of ice-friendly aerosol number concentration multiplied by dry air density divided by d(zeta)/dz"
+                             packages="mp_thompson_aers_in"/>
+
+                        <var name="tend_nwfa" name_in_code="nwfa" array_group="number" units="nb m^{-3} s^{-1}"
+                             description="Tendency of water-friendly aerosol number concentration multiplied by dry air density divided by d(zeta)/dz"
+                             packages="mp_thompson_aers_in"/>
+
                         <var name="tend_volg" name_in_code="volg" array_group="volume" units="m^{3} s^{-1}" 
                              description="Tendency of graupel volume multiplied by dry air density divided by d(zeta)/dz"
                              packages="mp_nssl_in"/>
@@ -2185,15 +2193,7 @@
 
                         <var name="tend_zhw" name_in_code="zhw" array_group="reflectivity" units="m^6 m^{-3} s^{-1}" 
                              description="Tendency of hail reflectivity multiplied by dry air density divided by d(zeta)/dz"
-                             packages="nssl3m_in"/>
-
-                        <var name="tend_nifa" name_in_code="nifa" array_group="number" units="nb m^{-3} s^{-1}"
-                             description="Tendency of ice-friendly aerosol number concentration multiplied by dry air density divided by d(zeta)/dz"
-                             packages="mp_thompson_aers_in"/>
-
-                        <var name="tend_nwfa" name_in_code="nwfa" array_group="number" units="nb m^{-3} s^{-1}"
-                             description="Tendency of water-friendly aerosol number concentration multiplied by dry air density divided by d(zeta)/dz"
-                             packages="mp_thompson_aers_in"/>
+                             packages="nssl3m_hail_in"/>
 
                         <var name="tend_tke" name_in_code="tke" array_group="turbulence" units="kg m^{-3} m^2 s^{-2} s^{-1}" 
                              description="Tendency of tke multiplied by dry air density divided by d(zeta)/dz"
@@ -2252,17 +2252,20 @@
                         <var name="lbc_qg" name_in_code="qg" array_group="moist"  packages="mp_thompson_in;mp_thompson_aers_in;mp_wsm6_in;mp_nssl_in" units="kg kg^{-1} s^{-1}"
                              description="Lateral boundary tendency of graupel mixing ratio"/>
 
-                        <var name="lbc_qh" name_in_code="qh" array_group="moist"  packages="mp_nssl_in" units="kg kg^{-1} s^{-1}"
+                        <var name="lbc_qh" name_in_code="qh" array_group="moist"  packages="nssl_hail_in" units="kg kg^{-1} s^{-1}"
                              description="Lateral boundary tendency of hail mixing ratio"/>
 
-                        <var name="lbc_nc" name_in_code="nc" array_group="number" packages="mp_thompson_aers_in;mp_nssl_in" units="m^{-3} s^{-1}"
-                             description="Lateral boundary tendency of droplet number concentration"/>
+                        <var name="lbc_ni" name_in_code="ni" array_group="number" packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_nssl_in"
+                             units="m^{-3} s^{-1}"
+                             description="Lateral boundary tendency of ice number concentration"/>
 
-                        <var name="lbc_nr" name_in_code="nr" array_group="number" packages="mp_thompson_in;mp_thompson_aers_in;mp_nssl_in" units="m^{-3} s^{-1}"
+                        <var name="lbc_nr" name_in_code="nr" array_group="number" packages="mp_thompson_in;mp_thompson_aers_in;mp_nssl_in"
+                             units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of rain number concentration"/>
 
-                        <var name="lbc_ni" name_in_code="ni" array_group="number" packages="bl_mynn_in;mp_thompson_in;mp_thompson_aers_in;mp_nssl_in" units="m^{-3} s^{-1}"
-                             description="Lateral boundary tendency of ice number concentration"/>
+                        <var name="lbc_nc" name_in_code="nc" array_group="number" packages="mp_thompson_aers_in;mp_nssl_in"
+                             units="m^{-3} s^{-1}"
+                             description="Lateral boundary tendency of cloud water number concentration"/>
 
                         <var name="lbc_ns" name_in_code="ns" array_group="number" packages="mp_nssl_in" units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of snow number concentration"/>
@@ -2270,26 +2273,11 @@
                         <var name="lbc_ng" name_in_code="ng" array_group="number" packages="mp_nssl_in" units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of graupel number concentration"/>
 
-                        <var name="lbc_nh" name_in_code="nh" array_group="number" packages="mp_nssl_in" units="m^{-3} s^{-1}"
+                        <var name="lbc_nh" name_in_code="nh" array_group="number" packages="nssl_hail_in" units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of hail number concentration"/>
 
-                        <var name="lbc_nccn" name_in_code="nccn" array_group="number" packages="mp_nssl_in" units="m^{-3} s^{-1}"
+                        <var name="lbc_nccn" name_in_code="nccn" array_group="number" packages="nssl_ccn_in" units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of CCN number concentration"/>
-
-                        <var name="lbc_volg" name_in_code="volg" array_group="volume" packages="mp_nssl_in" units="m^{3} s^{-1}"
-                             description="Lateral boundary tendency of graupel particle volume"/>
-
-                        <var name="lbc_volh" name_in_code="volh" array_group="volume" packages="mp_nssl_in" units="m^{3} s^{-1}"
-                             description="Lateral boundary tendency of hail particle volume"/>
-
-                        <var name="lbc_zgw" name_in_code="zgw" array_group="reflectivity" packages="nssl3m_in" units="m^6 m^{-3} s^{-1}"
-                             description="Lateral boundary tendency of graupel reflectivity"/>
-
-                        <var name="lbc_zhw" name_in_code="zhw" array_group="reflectivity" packages="nssl3m_in" units="m^6 m^{-3} s^{-1}"
-                             description="Lateral boundary tendency of hail reflectivity"/>
-
-                        <var name="lbc_zrw" name_in_code="zrw" array_group="reflectivity" packages="nssl3m_in" units="m^6 m^{-3} s^{-1}"
-                             description="Lateral boundary tendency of rain reflectivity"/>
 
                         <var name="lbc_nifa" name_in_code="nifa" array_group="number" packages="mp_thompson_aers_in"
                              units="m^{-3} s^{-1}"
@@ -2298,6 +2286,21 @@
                         <var name="lbc_nwfa" name_in_code="nwfa" array_group="number" packages="mp_thompson_aers_in"
                              units="m^{-3} s^{-1}"
                              description="Lateral boundary tendency of water-friendly aerosol number concentration"/>
+
+                        <var name="lbc_volg" name_in_code="volg" array_group="volume" packages="mp_nssl_in" units="m^{3} s^{-1}"
+                             description="Lateral boundary tendency of graupel particle volume"/>
+
+                        <var name="lbc_volh" name_in_code="volh" array_group="volume" packages="nssl_hail_in" units="m^{3} s^{-1}"
+                             description="Lateral boundary tendency of hail particle volume"/>
+
+                        <var name="lbc_zrw" name_in_code="zrw" array_group="reflectivity" packages="nssl3m_in" units="m^6 m^{-3} s^{-1}"
+                             description="Lateral boundary tendency of rain reflectivity"/>
+
+                        <var name="lbc_zgw" name_in_code="zgw" array_group="reflectivity" packages="nssl3m_in" units="m^6 m^{-3} s^{-1}"
+                             description="Lateral boundary tendency of graupel reflectivity"/>
+
+                        <var name="lbc_zhw" name_in_code="zhw" array_group="reflectivity" packages="nssl3m_hail_in" units="m^6 m^{-3} s^{-1}"
+                             description="Lateral boundary tendency of hail reflectivity"/>
 
                         <var name="lbc_tke" name_in_code="tke" array_group="turbulence"
                              units="m^2 s^{-3}"
@@ -2530,6 +2533,11 @@
                      units="-"
                      description="configuration of gravity wave drag over orography"
                      possible_values="`suite',`bl_ysu_gwdo',`bl_ugwp_gwdo',`off'"/>
+
+                <nml_option name="config_alpha_fd" type="real" default_value="12.0" in_defaults="false"
+                     units="-"
+                     description="alpha coefficient for turbulent orographic form drag"
+                     possible_values="Non-negative real values"/>
 
                 <nml_option name="config_ngw_scheme" type="logical" default_value="false" in_defaults="false"
                      units="-"
